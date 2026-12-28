@@ -23,7 +23,7 @@ Start free: [TrioForge homepage audit](https://trioforge.moinulstudio.xyz) (no l
 
 ## How activation works
 
-There is no unified login yet — each product keeps its own account, and the site says so plainly. Pay by Binance USDT (BEP20 only), Payoneer (contact first), or bKash / Nagad / Rocket / Upay, submit the claim form on the site with your transaction ID, and Pro is activated manually on your TrioForge + MintCrawl accounts (same email on both) with ClientForge Pro delivered by email — usually within 24 hours. No card, no auto-renewal.
+There is no unified login yet — each product keeps its own account, and the site says so plainly. Pay $49 per 30 days by Binance USDT (BEP20 only) or Payoneer (contact first), or ৳3,499 per 30 days by bKash / Nagad / Rocket / Upay in Bangladesh, submit the claim form on the site with your transaction ID, and Pro is activated manually on your TrioForge + MintCrawl accounts (same email on both) with ClientForge Pro delivered by email — usually within 24 hours. No card, no auto-renewal.
 
 ## Tech
 
