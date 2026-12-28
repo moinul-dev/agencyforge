@@ -13,9 +13,23 @@ function clean(v, max) {
 }
 function isAdmin(request, env) {
   const key = request.headers.get("x-admin-key") || "";
-  return Boolean(env.ADMIN_KEY) && key.length === env.ADMIN_KEY.length &&
-    [...key].every((c, i) => c === env.ADMIN_KEY[i]);
+  if (!env.ADMIN_KEY || key.length !== env.ADMIN_KEY.length) return false;
+  let diff = 0;
+  for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ env.ADMIN_KEY.charCodeAt(i);
+  return diff === 0;
 }
+async function rateLimit(kv, bucket, request, max) {
+  // Per-IP daily cap (KV, best-effort). IP comes from Cloudflare, never stored raw in claims.
+  if (!kv) return false;
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `rl:${bucket}:${day}:${ip}`;
+  const count = parseInt((await kv.get(key)) || "0", 10);
+  if (count >= max) return true;
+  await kv.put(key, String(count + 1), { expirationTtl: 90000 });
+  return false;
+}
+
 
 async function handleClaim(request, env) {
   if (request.headers.get("x-af-claim") !== "1") return json({ error: "Bad request." }, 400);
@@ -32,6 +46,9 @@ async function handleClaim(request, env) {
   }
   if (!env.AF_KV) return json({ error: "Claim storage is not ready yet. Please email us your payment details instead." }, 503);
 
+  if (await rateLimit(env.AF_KV, "claim", request, 10)) {
+    return json({ error: "Too many claims from this connection today. Please email us instead." }, 429);
+  }
   // Simple abuse guard: max 5 claims per email per day.
   const day = new Date().toISOString().slice(0, 10);
   const rateKey = `rate:${day}:${email}`;
@@ -85,9 +102,11 @@ const SECURITY_HEADERS = {
   "x-frame-options": "DENY",
   "referrer-policy": "strict-origin-when-cross-origin",
   "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
   "content-security-policy":
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; " +
-    "script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+    "script-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; " +
+    "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
 export default {
@@ -95,10 +114,12 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/claim" && request.method === "POST") return handleClaim(request, env);
     if (url.pathname === "/api/admin/claims" && request.method === "GET") {
+      if (await rateLimit(env.AF_KV, "admin", request, 60)) return json({ error: "Too many attempts. Try again later." }, 429);
       if (!isAdmin(request, env)) return json({ error: "Wrong admin key." }, 401);
       return listClaims(env);
     }
     if (url.pathname === "/api/admin/claims/status" && request.method === "POST") {
+      if (await rateLimit(env.AF_KV, "admin", request, 60)) return json({ error: "Too many attempts. Try again later." }, 429);
       if (!isAdmin(request, env)) return json({ error: "Wrong admin key." }, 401);
       return setStatus(request, env);
     }

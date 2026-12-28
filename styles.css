@@ -146,6 +146,7 @@ footer nav a:hover{color:var(--coral)}
 :root[data-theme="dark"] .btn-ghost{color:var(--ink)}
 :root[data-theme="dark"] .decktag{background:var(--ink);color:var(--paper)}
 :root[data-theme="dark"] .status.err{color:#ff9d85}
+:root[data-theme="dark"] .skip{color:#1c1305}
 :root[data-theme="dark"] .k-pricing{color:var(--gold)}
 
 @media (max-width:560px){
