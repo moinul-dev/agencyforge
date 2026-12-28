@@ -8,7 +8,7 @@ const PAY = window.AF_PAYMENT || {};
 const ready = (v) => v && !String(v).startsWith("PLACEHOLDER");
 function mfs(name, num) {
   return ready(num)
-    ? `<b>${name} Personal</b> (Bangladesh) — email <b>${esc(PAY.supportEmail)}</b> first to confirm the exact ৳ amount for the $49 bundle, then <b>Send Money</b> to <code>${esc(num)}</code> and paste the transaction ID (TrxID) below.`
+    ? `<b>${name} Personal</b> (Bangladesh) — <b>Send Money ৳3,499</b> (bundle price per 30 days) to <code>${esc(num)}</code>, then paste the transaction ID (TrxID) below.`
     : `${name} details are being set up — email ${esc(PAY.supportEmail)} and we will send them.`;
 }
 const METHODS = [
